@@ -1,15 +1,16 @@
+import { Link } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 import { PrudentiaMarkIcon } from '../icons'
 
 export interface LogoProps {
-  href?: string
+  to?: string
   className?: string
 }
 
-export function Logo({ href = '/', className }: LogoProps) {
+export function Logo({ to = '/', className }: LogoProps) {
   return (
-    <a
-      href={href}
+    <Link
+      to={to}
       className={cn(
         'flex shrink-0 items-center gap-gutter-sm rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary',
         className,
@@ -19,6 +20,6 @@ export function Logo({ href = '/', className }: LogoProps) {
         <PrudentiaMarkIcon size={16} />
       </span>
       <span className="font-headline text-title-md text-light-on-surface">Prudentia</span>
-    </a>
+    </Link>
   )
 }

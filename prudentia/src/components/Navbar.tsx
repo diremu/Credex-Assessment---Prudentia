@@ -1,10 +1,11 @@
 import { Logo } from './brand/Logo'
 import { ButtonLink } from './ui/ButtonLink'
+import { cn } from '../lib/cn'
 
 const navLinks = [
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Savings levers', href: '#savings-levers' },
-  { label: 'Sample report', href: '#sample-report' },
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'Savings levers', href: '/#savings-levers' },
+  { label: 'Sample report', href: '/#sample-report' },
 ]
 
 export function Navbar() {
@@ -28,7 +29,7 @@ export function Navbar() {
           ))}
         </div>
 
-        <ButtonLink href="#savings-levers" className="px-gutter-md">
+        <ButtonLink to="/optimize" className={cn('px-gutter-md')}>
           Reduce my bill
         </ButtonLink>
       </div>

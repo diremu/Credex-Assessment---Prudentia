@@ -5,6 +5,7 @@ export type CardVariant = 'outlined' | 'dark' | 'subtle'
 
 export interface CardProps extends ComponentPropsWithoutRef<'div'> {
   variant?: CardVariant
+  as?: 'div' | 'article' | 'section'
 }
 
 const variantClasses: Record<CardVariant, string> = {
@@ -13,9 +14,9 @@ const variantClasses: Record<CardVariant, string> = {
   subtle: 'border-light-outline-variant bg-light-surface-container-low',
 }
 
-export function Card({ variant = 'outlined', className, ...props }: CardProps) {
+export function Card({ variant = 'outlined', as: Component = 'div', className, ...props }: CardProps) {
   return (
-    <div
+    <Component
       className={cn('rounded-lg border p-card-pad shadow-sm', variantClasses[variant], className)}
       {...props}
     />

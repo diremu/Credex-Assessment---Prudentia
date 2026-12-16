@@ -91,7 +91,7 @@ const Landing = () => {
               </p>
             </div>
             <div className="flex w-full flex-col items-stretch gap-gutter-sm sm:w-auto sm:flex-row sm:items-center">
-              <ButtonLink href="#savings-levers">
+              <ButtonLink to="/optimize">
                 Reduce my bill
                 <ArrowRightIcon size={16} />
               </ButtonLink>

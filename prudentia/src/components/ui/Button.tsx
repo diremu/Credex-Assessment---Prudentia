@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from 'react'
 import { cn } from '../../lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'inverse'
 
 export interface ButtonProps extends ComponentPropsWithoutRef<'button'> {
   variant?: ButtonVariant
@@ -13,6 +13,8 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary:
     'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-sm',
   ghost: 'px-gutter-sm text-light-primary hover:underline',
+  inverse:
+    'bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container-low px-gutter-xl py-gutter-sm',
 }
 
 export function Button({ variant = 'primary', className, type = 'button', ...props }: ButtonProps) {
