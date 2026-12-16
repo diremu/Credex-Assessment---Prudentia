@@ -143,7 +143,8 @@ export function Optimize() {
           ) : null}
 
           <div className="flex flex-wrap items-center gap-gutter-md">
-            <Button onClick={handleExtract} disabled={intakeText.trim().length === 0}>
+            {/* havent yet hooked it up with gemini, will do so within the next two days */}
+            <Button onClick={handleExtract} disabled={true}>
               <SparklesIcon size={16} />
               Extract workload with AI
             </Button>
@@ -176,8 +177,7 @@ export function Optimize() {
                 Review workload lines
               </h2>
               <p className="max-w-2xl font-body text-body-sm text-light-on-surface-variant">
-                Check every value before calculating. Fields inferred by AI are marked with an
-                amber badge until you confirm them.
+                The models you use, how frequently and heavily you use them, and how long your prompts and responses are.
               </p>
             </div>
             <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
@@ -208,10 +208,10 @@ export function Optimize() {
           </button>
         </section>
 
-        <div className="sticky bottom-4 z-20">
+        <div className="">
           <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-lowest/95 p-card-pad-sm shadow-md backdrop-blur">
             <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-              {lines.length} {lines.length === 1 ? 'line' : 'lines'} · form saved in this browser
+              {lines.length} {lines.length === 1 ? 'workload line' : 'workload lines'}
             </p>
             <ButtonLink to="/report">
               Calculate my savings
