@@ -9,6 +9,25 @@ import {
 } from '../components/icons'
 import { Badge } from '../components/ui/Badge'
 import { ButtonLink } from '../components/ui/ButtonLink'
+import { LeverChart } from '../components/results/LeverChart'
+import { formatUSD } from '../lib/format'
+
+// Illustrative example until the cost engine is wired in. Lever savings sum to
+// the $2,340/mo difference between $4,280 and $1,940.
+const SAMPLE_REPORT = {
+  baselineMonthlyCost: 4280,
+  optimizedMonthlyCost: 1940,
+  lines: [
+    { name: 'Support bot', volume: '40k chats/mo', before: 2940, after: 1100 },
+    { name: 'Nightly tagging', volume: '200k tickets/mo', before: 1340, after: 840 },
+  ],
+  levers: [
+    { label: 'Model downgrade', saving: 1240 },
+    { label: 'Prompt caching', saving: 520 },
+    { label: 'Batch pricing', saving: 360 },
+    { label: 'Routing', saving: 220 },
+  ],
+}
 
 const savingsLevers = [
   {
@@ -55,13 +74,6 @@ const steps = [
   },
 ]
 
-const trims = [
-  { label: 'Model downgrade', value: 85 },
-  { label: 'Prompt caching', value: 42 },
-  { label: 'Batch pricing', value: 28 },
-  { label: 'Routing', value: 18 },
-]
-
 const Landing = () => {
   return (
     <div className="flex min-h-svh flex-col bg-light-surface">
@@ -88,60 +100,91 @@ const Landing = () => {
               </ButtonLink>
             </div>
             <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-              Prices pulled from 9 different model providers and updated regularly.
+              Prices from 6 providers and 18 models, checked December 2026.
             </p>
           </div>
 
           <div
             id="sample-report"
             aria-label="Sample savings report"
-            className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-card-pad shadow-sm"
+            className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-card-pad shadow-sm lg:rotate-2 lg:transform"
           >
-            <div className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md">
+            <div className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md ">
               <div>
                 <p className="font-label text-label-md text-light-on-surface-variant">Sample report</p>
                 <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                   Support bot + nightly tagging
                 </p>
               </div>
-              <Badge variant="success">-55%</Badge>
+              <Badge variant="success">−55%</Badge>
             </div>
 
-            <div className="flex flex-col gap-gutter-xs py-gutter-md">
-              <p className="font-label text-label-lg text-light-on-surface-variant">
-                Current monthly spend
-              </p>
-              <p className="font-mono text-display-lg text-light-on-surface tabular-nums line-through decoration-light-outline">
-                $4,280
-              </p>
-              <p className="font-mono text-display-lg text-light-secondary tabular-nums">$1,940</p>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                trim the excess to get a bill cut according to your demands
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-gutter-sm border-t border-light-outline-variant pt-gutter-md">
-              {trims.map((lever) => (
-                <div key={lever.label} className="grid grid-cols-12 items-center gap-gutter-sm">
-                  <span className="col-span-4 font-body text-body-sm text-light-on-surface">
-                    {lever.label}
-                  </span>
-                  <div className="col-span-6 h-2 overflow-hidden rounded-full bg-light-surface-container-low">
-                    <div
-                      className="h-full rounded-full bg-savings-emerald"
-                      style={{ width: `${lever.value}%` }}
-                    />
+            <div className="flex flex-col gap-gutter-sm py-gutter-md">
+              {SAMPLE_REPORT.lines.map((line) => (
+                <div
+                  key={line.name}
+                  className="flex flex-wrap items-baseline justify-between gap-x-gutter-sm gap-y-gutter-xs"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-body text-body-sm text-light-on-surface">{line.name}</span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                      {line.volume}
+                    </span>
                   </div>
-                  <span className="col-span-2 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                    {lever.value}%
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                    <span className="line-through decoration-light-outline">{formatUSD(line.before)}</span>
+                    <span aria-hidden="true"> → </span>
+                    <span className="sr-only"> to </span>
+                    <span className="font-semibold text-light-secondary">
+                      {formatUSD(line.after)}
+                    </span>
+                    /mo
                   </span>
                 </div>
               ))}
             </div>
 
+            <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm border-t border-light-outline-variant pt-gutter-md">
+              <span className="font-label text-label-lg text-light-on-surface-variant">
+                Total monthly spend
+              </span>
+              <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
+                <span className="line-through decoration-light-outline">
+                  {formatUSD(SAMPLE_REPORT.baselineMonthlyCost)}
+                </span>
+                <span aria-hidden="true"> → </span>
+                <span className="sr-only"> to </span>
+                <span className="font-semibold text-light-secondary">
+                  {formatUSD(SAMPLE_REPORT.optimizedMonthlyCost)}
+                </span>
+                /mo
+              </span>
+            </div>
+
+            <div className="border-t border-light-outline-variant pt-gutter-md">
+              <p className="font-label text-label-md uppercase tracking-wide text-light-on-surface-variant">
+                Where the savings come from
+              </p>
+              <LeverChart levers={SAMPLE_REPORT.levers} className="mt-gutter-md" />
+              <p className="mt-gutter-md font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                Total saved:{' '}
+                {formatUSD(SAMPLE_REPORT.baselineMonthlyCost - SAMPLE_REPORT.optimizedMonthlyCost)}
+                /mo
+              </p>
+            </div>
+
             <div className="mt-gutter-md flex items-center justify-between gap-gutter-sm rounded-md bg-ink-navy px-gutter-md py-gutter-sm text-light-inverse-on-surface">
-              <span className="font-label text-label-lg">Annual savings</span>
-              <span className="font-mono text-mono-lg tabular-nums">$28,080</span>
+              <div className="flex flex-col">
+                <span className="font-label text-label-lg">Annual savings</span>
+                <span className="font-mono text-mono-sm text-light-inverse-primary tabular-nums">
+                  Same quality bar · −55% vs today
+                </span>
+              </div>
+              <span className="font-mono text-mono-lg tabular-nums">
+                {formatUSD(
+                  (SAMPLE_REPORT.baselineMonthlyCost - SAMPLE_REPORT.optimizedMonthlyCost) * 12,
+                )}
+              </span>
             </div>
           </div>
         </section>
@@ -159,11 +202,10 @@ const Landing = () => {
               id="savings-levers-heading"
               className="font-display text-display-lg-mobile text-light-on-surface md:text-display-lg"
             >
-              Four ways most teams overpay
+              Four  ways teams fail to be prudent with their LLM bill
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Every recommendation traces back to official pricing and a public quality benchmark.
-              If you are already efficient, we will tell you that too.
+              Find out just how prudent you are right now, and how prudent you could still be.
             </p>
           </div>
 
@@ -184,7 +226,7 @@ const Landing = () => {
               id="how-it-works-heading"
               className="font-display text-display-lg-mobile text-light-on-surface md:text-display-lg"
             >
-              From plain English to a plan
+              CHATGBT, how do i reduce my LLM bill?
             </h2>
             <ol className="mt-gutter-xl grid grid-cols-1 gap-gutter-lg md:grid-cols-3">
               {steps.map((step, index) => (
@@ -205,7 +247,7 @@ const Landing = () => {
 
       <footer className="mx-auto flex w-full max-w-5xl flex-col gap-gutter-sm px-page-margin-mobile py-gutter-xl md:flex-row md:items-center md:justify-between md:px-page-margin">
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          Prudentia by Meterline · Prices checked December 2026
+          Prudentia by Meterline
         </p>
         <p className="font-mono text-mono-sm text-light-on-surface-variant">
           Deterministic pricing · No login required
