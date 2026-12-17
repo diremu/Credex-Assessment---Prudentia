@@ -3,7 +3,6 @@ import { ShareIcon } from '../components/icons'
 import { HeadlineStats } from '../components/results/HeadlineStats'
 import { Button } from '../components/ui/Button'
 
-// Placeholder data until the cost engine is wired in.
 const SAMPLE_REPORT = {
   currentMonthlyCost: 4280,
   optimizedMonthlyCost: 1940,

@@ -1,4 +1,34 @@
-# React + TypeScript + Vite
+# Prudentia
+
+## Running locally
+
+1. Copy the environment template and add your Gemini key:
+   ```bash
+   cp .env.example .env.local
+   # then set GEMINI_API_KEY in .env.local
+   ```
+2. Install dependencies and start the app:
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+The Vite dev server mounts `POST /api/extract` in-process, so the frontend never
+receives the Gemini key. The backend also enforces a sliding-window rate limit
+per `X-Device-Id` (and per IP as a backstop).
+
+## Production
+
+```bash
+npm run build
+GEMINI_API_KEY=... npm start
+```
+
+`npm start` runs the small Node server in `server/index.mjs`, which serves the
+built `dist` folder and the same `/api/extract` endpoint. Set `PORT` to change
+the port (default `8787`). Use a process manager or your host's Node runtime.
+
+## Frontend template notes
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

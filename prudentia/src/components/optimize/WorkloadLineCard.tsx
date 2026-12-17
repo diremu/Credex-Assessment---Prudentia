@@ -1,25 +1,14 @@
+import type { Catalog } from '../../lib/catalog'
 import { cn } from '../../lib/cn'
 import { hintClassName, inputClassName, labelClassName } from '../../lib/styles'
-import {
-  MODEL_OPTIONS,
-  PROVIDERS,
-  PROVIDER_LABELS,
-  QUALITY_REQUIREMENTS,
-  QUALITY_REQUIREMENT_LABELS,
-  TASK_TYPES,
-  TASK_TYPE_LABELS,
-  type ProviderId,
-  type QualityRequirement,
-  type TaskType,
-  type WorkloadField,
-  type WorkloadLine,
-} from '../../lib/workload'
+import type { WorkloadField, WorkloadLine } from '../../lib/workload'
 import { Trash2Icon } from '../icons'
 import { Badge } from '../ui/Badge'
 import { Card } from '../ui/Card'
 import { Select } from '../ui/Select'
 
 export interface WorkloadLineCardProps {
+  catalog: Catalog
   line: WorkloadLine
   index: number
   canRemove: boolean
@@ -38,6 +27,7 @@ function toNonNegativeInt(value: string): number {
 }
 
 export function WorkloadLineCard({
+  catalog,
   line,
   index,
   canRemove,
@@ -45,7 +35,8 @@ export function WorkloadLineCard({
   onRemove,
 }: WorkloadLineCardProps) {
   const idPrefix = `line-${line.id}`
-  const models = MODEL_OPTIONS[line.provider]
+  const provider = catalog.providers.find((item) => item.id === line.provider) ?? catalog.providers[0]
+  const models = provider.models
   const selectedModel = models.some((model) => model.id === line.model)
     ? line.model
     : models[0].id
@@ -98,18 +89,19 @@ export function WorkloadLineCard({
           <Select
             id={`${idPrefix}-provider`}
             aria-labelledby={`${idPrefix}-provider-label`}
-            value={line.provider}
+            value={provider.id}
             onChange={(value) => {
-              const provider = value as ProviderId
+              const nextProvider =
+                catalog.providers.find((item) => item.id === value) ?? catalog.providers[0]
               onUpdate({
-                provider,
-                model: MODEL_OPTIONS[provider][0].id,
+                provider: nextProvider.id,
+                model: nextProvider.models[0].id,
                 customModel: '',
               })
             }}
-            options={PROVIDERS.map((provider) => ({
-              value: provider,
-              label: PROVIDER_LABELS[provider],
+            options={catalog.providers.map((item) => ({
+              value: item.id,
+              label: item.label,
             }))}
           />
         </div>
@@ -162,10 +154,10 @@ export function WorkloadLineCard({
             id={`${idPrefix}-task`}
             aria-labelledby={`${idPrefix}-task-label`}
             value={line.taskType}
-            onChange={(value) => onUpdate({ taskType: value as TaskType })}
-            options={TASK_TYPES.map((task) => ({
-              value: task,
-              label: TASK_TYPE_LABELS[task],
+            onChange={(value) => onUpdate({ taskType: value })}
+            options={catalog.taskTypes.map((task) => ({
+              value: task.id,
+              label: task.label,
             }))}
           />
         </div>
@@ -176,11 +168,11 @@ export function WorkloadLineCard({
             <InferredBadge line={line} field="qualityRequirement" />
           </legend>
           <div className="grid grid-cols-1 gap-gutter-sm sm:grid-cols-3">
-            {QUALITY_REQUIREMENTS.map((requirement) => {
-              const isChecked = line.qualityRequirement === requirement
+            {catalog.qualityRequirements.map((option) => {
+              const isChecked = line.qualityRequirement === option.id
               return (
                 <label
-                  key={requirement}
+                  key={option.id}
                   className={cn(
                     'flex min-h-11 cursor-pointer items-center gap-gutter-sm rounded-sm border px-gutter-sm py-gutter-xs font-label text-label-md transition-colors duration-state-change focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-light-primary',
                     isChecked
@@ -191,11 +183,9 @@ export function WorkloadLineCard({
                   <input
                     type="radio"
                     name={`${idPrefix}-quality`}
-                    value={requirement}
+                    value={option.id}
                     checked={isChecked}
-                    onChange={() =>
-                      onUpdate({ qualityRequirement: requirement as QualityRequirement })
-                    }
+                    onChange={() => onUpdate({ qualityRequirement: option.id })}
                     className="sr-only"
                   />
                   <span
@@ -209,7 +199,7 @@ export function WorkloadLineCard({
                   >
                     {isChecked ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
                   </span>
-                  {QUALITY_REQUIREMENT_LABELS[requirement]}
+                  {option.label}
                 </label>
               )
             })}

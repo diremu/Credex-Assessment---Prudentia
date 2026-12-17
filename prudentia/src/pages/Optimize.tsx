@@ -8,23 +8,58 @@ import { ArrowRightIcon, PlusIcon, SparklesIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { ButtonLink } from '../components/ui/ButtonLink'
 import { Card } from '../components/ui/Card'
+import { cn } from '../lib/cn'
+import { getDeviceId } from '../lib/deviceId'
+import { extractWorkloadLines, GeminiError } from '../lib/gemini'
+import { useCatalogStore } from '../store/catalogStore'
 import { useWorkloadStore } from '../store/workloadStore'
 
 const INTAKE_MAX_LENGTH = 1500
+
+type IntakeTone = 'info' | 'success' | 'error'
+
+interface IntakeMessage {
+  tone: IntakeTone
+  text: string
+}
+
+const messageClasses: Record<IntakeTone, string> = {
+  info: 'border-amber-warning/30 bg-amber-container text-on-amber-container',
+  success:
+    'border-light-secondary/30 bg-light-secondary-container text-light-on-secondary-container',
+  error:
+    'border-light-error/30 bg-light-error-container text-light-on-error-container',
+}
 
 export function Optimize() {
   const navigate = useNavigate()
   const lines = useWorkloadStore((state) => state.lines)
   const addLine = useWorkloadStore((state) => state.addLine)
+  const replaceLines = useWorkloadStore((state) => state.replaceLines)
   const updateLine = useWorkloadStore((state) => state.updateLine)
   const removeLine = useWorkloadStore((state) => state.removeLine)
+  const syncWithCatalog = useWorkloadStore((state) => state.syncWithCatalog)
+
+  const catalog = useCatalogStore((state) => state.catalog)
+  const catalogStatus = useCatalogStore((state) => state.status)
+  const catalogError = useCatalogStore((state) => state.error)
+  const loadCatalog = useCatalogStore((state) => state.loadCatalog)
 
   const [intakeText, setIntakeText] = useState('')
-  const [intakeMessage, setIntakeMessage] = useState<string | null>(null)
+  const [isExtracting, setIsExtracting] = useState(false)
+  const [intakeMessage, setIntakeMessage] = useState<IntakeMessage | null>(null)
   const [currentStep, setCurrentStep] = useState<1 | 2>(1)
   const describeRef = useRef<HTMLDivElement>(null)
   const reviewRef = useRef<HTMLElement>(null)
   const visibleSections = useRef({ describe: false, review: false })
+
+  useEffect(() => {
+    if (!catalog) void loadCatalog()
+  }, [catalog, loadCatalog])
+
+  useEffect(() => {
+    if (catalog) syncWithCatalog(catalog)
+  }, [catalog, syncWithCatalog])
 
   useEffect(() => {
     const describe = describeRef.current
@@ -46,12 +81,36 @@ export function Optimize() {
     observer.observe(describe)
     observer.observe(review)
     return () => observer.disconnect()
-  }, [])
+  }, [catalog])
 
-  /**
-   * Fast-scroll to the section for a step. Results lives on its own page,
-   * so that step navigates instead of scrolling.
-   */
+  if (!catalog) {
+    return (
+      <div className="flex min-h-svh flex-col bg-light-surface">
+        <Navbar />
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-gutter-xl px-page-margin-mobile py-gutter-md md:px-page-margin">
+          <Card as="section" className="flex flex-col items-start gap-gutter-sm">
+            <h1 className="font-headline text-headline-md text-light-on-surface">
+              Describe your workload
+            </h1>
+            {catalogStatus === 'error' ? (
+              <>
+                <p role="alert" className="font-body text-body-sm text-light-on-error-container">
+                  Could not load the model catalog.{catalogError ? ` ${catalogError}` : ''}
+                </p>
+                <Button onClick={() => void loadCatalog()}>Try again</Button>
+              </>
+            ) : (
+              <p role="status" className="font-body text-body-sm text-light-on-surface-variant">
+                Loading model catalog…
+              </p>
+            )}
+          </Card>
+        </main>
+        <SiteFooter />
+      </div>
+    )
+  }
+
   function handleStepSelect(step: 1 | 2 | 3) {
     if (step === 3) {
       navigate('/report')
@@ -68,10 +127,38 @@ export function Optimize() {
     })
   }
 
-  function handleExtract() {
-    setIntakeMessage(
-      'Plain-English extraction is not connected yet in this build. Use the workload lines below — your edits are saved in this browser.',
-    )
+  async function handleExtract() {
+    if (!catalog) return
+    const description = intakeText.trim()
+
+    if (!description) {
+      setIntakeMessage({ tone: 'error', text: 'Describe your workload before extracting.' })
+      return
+    }
+
+    setIsExtracting(true)
+    setIntakeMessage(null)
+
+    try {
+      const result = await extractWorkloadLines({
+        text: description,
+        deviceId: getDeviceId(),
+        catalog,
+      })
+      replaceLines(result.lines, catalog)
+      setIntakeMessage({
+        tone: 'success',
+        text: `Extracted ${result.lines.length} workload ${result.lines.length === 1 ? 'line' : 'lines'}. Review the amber inferred values below and edit anything that is off. ${result.remaining} of ${result.limit} AI extractions left this hour.`,
+      })
+    } catch (error) {
+      const text =
+        error instanceof GeminiError
+          ? error.message
+          : 'Something went wrong while extracting workload lines. Try again.'
+      setIntakeMessage({ tone: 'error', text })
+    } finally {
+      setIsExtracting(false)
+    }
   }
 
   return (
@@ -125,7 +212,8 @@ export function Optimize() {
             />
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                AI only turns this into structured lines. It never calculates prices.
+                AI extraction runs through the Prudentia backend, so no API key is stored in your
+                browser. It only turns this into structured lines and never calculates prices.
               </p>
               <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                 {intakeText.length}/{INTAKE_MAX_LENGTH}
@@ -135,18 +223,24 @@ export function Optimize() {
 
           {intakeMessage ? (
             <div
-              role="status"
-              className="rounded-sm border border-amber-warning/30 bg-amber-container px-gutter-md py-gutter-sm font-body text-body-sm text-on-amber-container"
+              role={intakeMessage.tone === 'error' ? 'alert' : 'status'}
+              className={cn(
+                'rounded-sm border px-gutter-md py-gutter-sm font-body text-body-sm',
+                messageClasses[intakeMessage.tone],
+              )}
             >
-              {intakeMessage}
+              {intakeMessage.text}
             </div>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-gutter-md">
-            {/* havent yet hooked it up with gemini, will do so within the next two days */}
-            <Button onClick={handleExtract} disabled={true}>
+            <Button
+              onClick={handleExtract}
+              disabled={isExtracting || intakeText.trim().length === 0}
+              aria-busy={isExtracting}
+            >
               <SparklesIcon size={16} />
-              Extract workload with AI
+              {isExtracting ? 'Extracting…' : 'Extract workload with AI'}
             </Button>
             <a
               href="#Review"
@@ -189,6 +283,7 @@ export function Optimize() {
             {lines.map((line, index) => (
               <WorkloadLineCard
                 key={line.id}
+                catalog={catalog}
                 line={line}
                 index={index}
                 canRemove={lines.length > 1}
@@ -200,7 +295,7 @@ export function Optimize() {
 
           <button
             type="button"
-            onClick={addLine}
+            onClick={() => addLine(catalog)}
             className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-sm rounded-lg border border-dashed border-light-outline bg-transparent px-gutter-md py-gutter-md font-label text-label-lg text-light-primary transition-colors duration-state-change hover:bg-light-secondary-container/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <PlusIcon size={18} />
