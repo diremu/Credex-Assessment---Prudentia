@@ -16,8 +16,8 @@
 **Hours worked:** 7
 **Shipped today:** LLM Parsing for the optimization page
 **Learned:** To track user id via device
-**Stuck on:** Rich link and Shareable result link designs
-**Tomorrow:** Shareable results, hopefully also the rich links as well 
+**Stuck on:** Costs per token for the chosen models
+**Tomorrow:** Cost Engine and Shareable report, THEN the rich link
 
 ## Day 4 - 2026-12-18
 **Hours worked:** 
