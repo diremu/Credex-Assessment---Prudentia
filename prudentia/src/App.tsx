@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Landing from './pages/Landing'
 import Optimize from './pages/Optimize'
+import Report from './pages/Report'
 
 // Keep the user where they were on reload, and jump to in-page anchors.
 function ScrollManager() {
@@ -28,6 +29,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/optimize" element={<Optimize />} />
+        <Route path="/report" element={<Report />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

@@ -100,7 +100,7 @@ const Landing = () => {
               </ButtonLink>
             </div>
             <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-              Prices from 6 providers and 18 models, checked December 2026.
+              Prices from 7 providers and 35 models, checked December 2026.
             </p>
           </div>
 

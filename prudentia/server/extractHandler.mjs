@@ -1,8 +1,10 @@
 import { Buffer } from 'node:buffer'
 import { CATALOG } from './catalog.mjs'
+import { buildReport, ReportValidationError, validateReportPayload } from './costEngine.mjs'
 
 const DEFAULT_MODEL = 'gemini-3.8-flash'
 const MAX_BODY_BYTES = 16 * 1024
+const MAX_REPORT_BODY_BYTES = 128 * 1024
 const MAX_TEXT_LENGTH = 1500
 
 function buildPrompt(intakeText) {
@@ -71,14 +73,14 @@ function sendError(res, status, code, message, extra = {}, extraHeaders = {}) {
   sendJson(res, status, { error: { code, message }, ...extra }, extraHeaders)
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = []
     let size = 0
 
     req.on('data', (chunk) => {
       size += chunk.length
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         reject(Object.assign(new Error('Request body is too large.'), { status: 413 }))
         req.destroy()
         return
@@ -163,7 +165,8 @@ export function createExtractHandler(options = {}) {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const isCatalog = url.pathname === '/api/catalog'
     const isExtract = url.pathname === '/api/extract'
-    if (!isCatalog && !isExtract) return false
+    const isReport = url.pathname === '/api/report'
+    if (!isCatalog && !isExtract && !isReport) return false
 
     if (corsOrigin) {
       res.setHeader('Access-Control-Allow-Origin', corsOrigin)
@@ -195,6 +198,28 @@ export function createExtractHandler(options = {}) {
 
     if (req.method !== 'POST') {
       sendError(res, 405, 'method_not_allowed', 'Use POST for this endpoint.', {}, { Allow: 'POST, OPTIONS' })
+      return true
+    }
+
+    if (isReport) {
+      let body
+      try {
+        body = await readBody(req, MAX_REPORT_BODY_BYTES)
+      } catch (error) {
+        sendError(res, error.status ?? 400, 'invalid_request', error.message ?? 'Invalid request body.')
+        return true
+      }
+
+      try {
+        const lines = validateReportPayload(body)
+        sendJson(res, 200, buildReport(lines))
+      } catch (error) {
+        if (error instanceof ReportValidationError) {
+          sendError(res, 400, 'invalid_request', error.message)
+        } else {
+          throw error
+        }
+      }
       return true
     }
 

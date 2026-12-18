@@ -147,9 +147,14 @@ export const CATALOG = {
           desc: 'Most capable Mistral for agentic coding, cybersecurity and 160+ languages.',
         },
         {
-          id: 'mistral-medium-2604',
-          label: 'Mistral Medium 3.5 · mid-tier',
-          desc: 'Dense 128B model for agents, coding and reasoning; retiring April 2027.',
+          id: 'mistral-5-flash',
+          label: 'Mistral 5 Flash · mid-tier',
+          desc: 'Fast multimodal model for agentic coding and everyday production work.',
+        },
+        {
+          id: 'mistral-5-nano',
+          label: 'Mistral 5 Nano · small',
+          desc: 'Cheapest Mistral for high-volume extraction, classification and routing.',
         },
         {
           id: 'mistral-small-2603',
@@ -159,12 +164,7 @@ export const CATALOG = {
         {
           id: 'ministral-14b-2512',
           label: 'Ministral 3 14B · small',
-          desc: 'Compact 14B model with strong text and vision for edge deployment.',
-        },
-        {
-          id: 'devstral-2512',
-          label: 'Devstral 2 · specialist (coding)',
-          desc: 'Open-weight agentic coding model for autonomous software engineering.',
+          desc: 'Compact 14B open-weight model with text and vision for edge deployment.',
         },
         OTHER_MODEL,
       ],

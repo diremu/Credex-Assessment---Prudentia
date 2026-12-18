@@ -20,11 +20,11 @@
 **Tomorrow:** Cost Engine and Shareable report, THEN the rich link
 
 ## Day 4 - 2026-12-18
-**Hours worked:** 
-**Shipped today:** ...
-**Learned:** ...
-**Stuck on:** ...
-**Tomorrow:** ...
+**Hours worked:** 6
+**Shipped today:** Deterministic LLM cost engine with server-side catalog and provider pricing table, `/api/catalog` and `/api/report`, report page with line-by-line savings, shareable workload links, and pricing/tier documentation
+**Learned:** Provider pricing rules differ in stacking and context thresholds (batch/cache, long-context cliffs, off-peak windows), so levers need a fixed order and explicit per-provider rules to avoid double counting
+**Stuck on:** Nothing blocking; shared links currently use static social preview metadata
+**Tomorrow:** Rich per-report link previews and final polish
 
 ## Day 5 - 2026-12-19
 **Hours worked:** 

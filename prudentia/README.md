@@ -4,18 +4,26 @@
 
 1. Copy the environment template and add your Gemini key:
    ```bash
-   cp .env.example .env.local
-   # then set GEMINI_API_KEY in .env.local
+   cp server/.env.example .env
+   # then set GEMINI_API_KEY in .env
    ```
+   The template lives in `server/.env.example`; Vite loads `.env` from the
+   `prudentia/` project root. Keep `.env` out of git.
 2. Install dependencies and start the app:
    ```bash
    npm install
    npm run dev
    ```
 
-The Vite dev server mounts `POST /api/extract` in-process, so the frontend never
-receives the Gemini key. The backend also enforces a sliding-window rate limit
-per `X-Device-Id` (and per IP as a backstop).
+The Vite dev server (default <http://localhost:5173>) mounts the API in-process:
+
+- `GET /api/catalog` — provider/model catalog and selectable options.
+- `POST /api/extract` — converts a plain-English workload into catalog-shaped lines using Gemini. The key stays server-side; the frontend never receives it. Extraction is rate limited per `X-Device-Id` (falling back to IP) and per IP.
+- `POST /api/report` — runs the deterministic cost engine and returns totals, levers, and per-line results.
+
+Pricing rates live in `server/pricing.mjs` and are never computed by the LLM.
+See [../PRICING_SOURCES.md](../PRICING_SOURCES.md) and
+[../MODEL_TIERS.md](../MODEL_TIERS.md) for sources and tier rules.
 
 ## Production
 
@@ -25,8 +33,12 @@ GEMINI_API_KEY=... npm start
 ```
 
 `npm start` runs the small Node server in `server/index.mjs`, which serves the
-built `dist` folder and the same `/api/extract` endpoint. Set `PORT` to change
-the port (default `8787`). Use a process manager or your host's Node runtime.
+built `dist` folder, SPA routes such as `/report`, and the same `/api/catalog`,
+`/api/extract`, and `/api/report` endpoints. Set `PORT` to change the port
+(default `6767`). Use a process manager or your host's Node runtime.
+Environment variables are read from the process environment at startup (for
+example `GEMINI_API_KEY`, `GEMINI_MODEL`, `PORT`, `EXTRACT_DEVICE_LIMIT`,
+`EXTRACT_IP_LIMIT`, `EXTRACT_WINDOW_MS`, and optional `CORS_ORIGIN`).
 
 ## Frontend template notes
 
