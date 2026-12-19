@@ -19,18 +19,22 @@ Model list and pricing checked on **18 December 2026** (see [PRICING_SOURCES.md]
 
 ## Selection rules (implemented cost engine)
 
-1. **Never downgrade past the line's quality floor.** A *Must stay frontier* line can
-   only move between flagship models.
-2. **Tier before provider.** Prefer a strictly cheaper same-provider model within
-   the quality floor so the recommendation avoids migration and prompt re-tuning.
-   If no same-provider option is cheaper, consider any cheaper model within the
-   floor across providers; if nothing is cheaper, keep the current model.
-   Cost ties favour the current provider, then the higher quality tier, then the
-   earlier catalog entry.
-3. **Tier definitions.** *Must stay frontier* allows only flagship targets;
-   *Good enough is fine* allows flagship and mid-tier targets; *Cheapest that
-   works* allows flagship, mid-tier, and small targets. The line's current model
-   is always eligible to stay, even if it sits outside those target tiers.
+1. **Quality floor.** Target tiers come from the line's quality requirement:
+   *Must stay frontier* targets flagship; *Good enough is fine* targets flagship and
+   mid-tier; *Cheapest that works* targets flagship, mid-tier, and small. The current
+   model's tier always joins that target set, so a line already sitting below the
+   requested floor can still be compared with same-tier rivals. The engine never
+   recommends a model outside that set.
+2. **Cheapest across providers.** Pick the cheapest eligible model regardless of
+   provider, so migration convenience never hides a cheaper model from another
+   provider on the same quality floor. Cost ties favour the current provider, then the
+   higher quality tier, then the earlier catalog entry. If nothing is cheaper than the
+   current model, keep it.
+3. **Tier definitions.** *Must stay frontier* allows only flagship targets; *Good
+   enough is fine* allows flagship and mid-tier targets; *Cheapest that works* allows
+   flagship, mid-tier, and small targets. The line's current model is always eligible
+   to stay, even if it sits outside those target tiers, and its tier joins the
+   candidate tiers for the comparison.
 4. **Batch and caching are independent of tier.** They stack with a model swap, which
    is why the optimizer evaluates levers in a fixed order without double counting.
 5. **Open-weight hosts are not equivalent.** Groq runs OSS models at high speed;
