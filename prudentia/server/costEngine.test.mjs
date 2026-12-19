@@ -67,26 +67,28 @@ describe('pricing table', () => {
 })
 
 describe('buildReport', () => {
-  it('reports a deterministic baseline and prefers a same-provider downgrade', () => {
+  it('reports a deterministic baseline and picks the cheapest model on the quality floor', () => {
     const report = reportFor()
 
     expect(report.pricingAsOf).toBe(PRICING_AS_OF)
     expect(report.totals).toMatchObject({
       baselineMonthlyCost: 120,
-      optimizedMonthlyCost: 15,
-      monthlySavings: 105,
-      annualSavings: 1260,
-      savingsPercent: 88,
+      optimizedMonthlyCost: 2.7,
+      monthlySavings: 117.3,
+      annualSavings: 1407.6,
+      savingsPercent: 98,
       totalLines: 1,
       pricedLines: 1,
       unpricedLines: 0,
     })
+    // Mistral 5 Flash beats OpenAI's cheaper same-provider mid-tier option.
     expect(report.lines[0].recommendedModel).toMatchObject({
-      provider: 'openai',
-      model: 'gpt-6.1-terra',
+      provider: 'mistral',
+      model: 'mistral-5-flash',
+      tier: 'mid',
     })
     expect(report.lines[0].levers).toEqual({
-      modelDowngrade: 105,
+      modelDowngrade: 117.3,
       promptCaching: 0,
       batchPricing: 0,
     })
@@ -96,17 +98,34 @@ describe('buildReport', () => {
     const report = reportFor({ repeatedPrefixShare: 50, batchEligibleShare: 40 })
     const line = report.lines[0]
 
-    // $15 after model downgrade, $4.75 saved by caching, then 50% batch pricing
+    // $2.70 after model downgrade, $0.93 saved by caching, then 50% batch pricing
     // on the cached cost for 40% of requests.
     expect(line.levers).toEqual({
-      modelDowngrade: 105,
-      promptCaching: 4.75,
-      batchPricing: 2.05,
+      modelDowngrade: 117.3,
+      promptCaching: 0.93,
+      batchPricing: 0.36,
     })
     expect(line.baselineMonthlyCost).toBe(120)
-    expect(line.optimizedMonthlyCost).toBe(8.2)
-    expect(line.monthlySavings).toBe(111.8)
-    expect(report.totals.savingsPercent).toBe(93)
+    expect(line.optimizedMonthlyCost).toBe(1.41)
+    expect(line.monthlySavings).toBe(118.59)
+    expect(report.totals.savingsPercent).toBe(99)
+  })
+
+  it('compares same-tier alternatives when the current model sits below the requested floor', () => {
+    const report = reportFor({
+      provider: 'anthropic',
+      model: 'claude-haiku-5-5',
+      qualityRequirement: 'good_enough',
+    })
+    const line = report.lines[0]
+
+    expect(line.recommendedModel).toMatchObject({
+      provider: 'groq',
+      model: 'llama-3.1-8b-instant',
+      tier: 'small',
+    })
+    expect(line.modelChanged).toBe(true)
+    expect(line.monthlySavings).toBe(0.92)
   })
 
   it('does not stack Groq batch pricing on top of prompt caching', () => {
@@ -182,7 +201,7 @@ describe('buildReport', () => {
     })
   })
 
-  it('switches vendors only when no cheaper same-provider model clears the quality floor', () => {
+  it('picks the cheapest flagship across providers when frontier quality is required', () => {
     const report = reportFor({
       provider: 'anthropic',
       model: 'claude-opus-5-5',
@@ -194,9 +213,12 @@ describe('buildReport', () => {
     })
     const line = report.lines[0]
 
-    expect(line.recommendedModel.provider).not.toBe('anthropic')
-    expect(line.recommendedModel.tier).toBe('flagship')
-    expect(line.monthlySavings).toBeGreaterThan(0)
+    expect(line.recommendedModel).toMatchObject({
+      provider: 'groq',
+      model: 'openai/gpt-oss-120b',
+      tier: 'flagship',
+    })
+    expect(line.monthlySavings).toBe(55.99)
   })
 
   it('never recommends a model outside the quality floor', () => {
@@ -230,7 +252,7 @@ describe('buildReport', () => {
 
     expect(report.totals).toMatchObject({
       baselineMonthlyCost: 120,
-      optimizedMonthlyCost: 15,
+      optimizedMonthlyCost: 2.7,
       totalLines: 2,
       pricedLines: 1,
       unpricedLines: 1,
@@ -370,8 +392,8 @@ describe('POST /api/report', () => {
         currency: 'USD',
         totals: {
           baselineMonthlyCost: 120,
-          optimizedMonthlyCost: 15,
-          monthlySavings: 105,
+          optimizedMonthlyCost: 2.7,
+          monthlySavings: 117.3,
         },
       })
       expect(body.levers.map((lever) => lever.id)).toEqual([

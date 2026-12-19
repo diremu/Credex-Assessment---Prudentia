@@ -108,25 +108,14 @@ function pickBestRate(line, rates) {
 
 function chooseRecommendedRate(line, currentRate) {
   const floorTiers = QUALITY_FLOORS[line.qualityRequirement] ?? QUALITY_FLOORS.good_enough
-  const isCurrent = (rate) =>
-    rate.provider === line.provider && rate.model === line.model
-  const candidates = Object.values(PRICING_RATES).filter(
-    (rate) => isCurrent(rate) || floorTiers.includes(rate.tier),
-  )
+  // The current model's tier always stays eligible so a line already sitting
+  // below the requested floor can still be compared with same-tier rivals.
+  const allowedTiers = new Set([...floorTiers, currentRate.tier])
+  const candidates = Object.values(PRICING_RATES).filter((rate) => allowedTiers.has(rate.tier))
 
   const currentCost = getModelCostPerRequest(line, currentRate) * line.requestsPerMonth
-  const isCheaper = (candidate) => candidate && candidate.monthlyCost < currentCost - 1e-9
-
-  // Tier before vendor: try a cheaper option within the current provider first
-  // so the recommendation avoids migration and prompt re-tuning when possible.
-  const sameProviderBest = pickBestRate(
-    line,
-    candidates.filter((rate) => rate.provider === line.provider),
-  )
-  if (isCheaper(sameProviderBest)) return sameProviderBest.rate
-
-  const globalBest = pickBestRate(line, candidates)
-  if (isCheaper(globalBest)) return globalBest.rate
+  const best = pickBestRate(line, candidates)
+  if (best && best.monthlyCost < currentCost - 1e-9) return best.rate
 
   return currentRate
 }
