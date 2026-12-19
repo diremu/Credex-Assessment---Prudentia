@@ -5,10 +5,6 @@ Prudentia's cost engine is deterministic. Rates live in
 repo; the app never asks an LLM or a provider API to calculate a price. All prices are
 USD list rates per 1,000,000 tokens, checked on **18 December 2026**.
 
-The catalog in [`prudentia/server/catalog.mjs`](./prudentia/server/catalog.mjs) is the
-only list of selectable models. `PRICING_RATES` must have an entry for every catalog model
-(or the report marks that line as unpriced and excludes it from totals).
-
 ## Provider sources
 
 | Provider | Pricing source | Rules modelled |

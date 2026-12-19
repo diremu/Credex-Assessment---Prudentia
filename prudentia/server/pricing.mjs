@@ -1,9 +1,5 @@
 /**
  * Deterministic list-price table used by the cost engine.
- *
- * Every rate is USD per 1,000,000 tokens and comes from the provider's own
- * pricing documentation checked on PRICING_AS_OF (see PRICING_SOURCES.md).
- * The engine never calls a provider or an LLM to calculate a price.
  */
 
 export const PRICING_AS_OF = '2026-12-18'
@@ -50,11 +46,6 @@ export const TIER_RANK = {
 
 /** @type {Record<string, PricingRate>} */
 export const PRICING_RATES = {
-  // ---------------------------------------------------------------------------
-  // OpenAI — Short/Standard rates apply up to and including 272,000 input
-  // tokens; above that, Long rates apply to every input and output token.
-  // Batch is 50% of standard and stacks with prompt caching.
-  // ---------------------------------------------------------------------------
   'openai:gpt-6.3-astra': {
     provider: 'openai',
     model: 'gpt-6.3-astra',
@@ -116,12 +107,6 @@ export const PRICING_RATES = {
     source: OPENAI_SOURCE,
     note: 'Standard and Batch rates match the published GPT-6.3 Astra rate card.',
   },
-
-  // ---------------------------------------------------------------------------
-  // Anthropic — Batch is 50% off input and output and stacks with caching.
-  // Claude Haiku 5.5 uses higher prices when a request prompt is over 100,000
-  // tokens (including cache reads and writes).
-  // ---------------------------------------------------------------------------
   'anthropic:claude-fable-5-2': {
     provider: 'anthropic',
     model: 'claude-fable-5-2',
@@ -178,12 +163,6 @@ export const PRICING_RATES = {
     batchStacksWithCache: true,
     source: ANTHROPIC_SOURCE,
   },
-
-  // ---------------------------------------------------------------------------
-  // Google Gemini — Batch is 50% off and stacks with implicit caching.
-  // Gemini 3.8 Flash uses its published promotional rates through 2026-12-31;
-  // the same table stores the 2027 rate as a note for the next catalog review.
-  // ---------------------------------------------------------------------------
   'google:gemini-4-carbon': {
     provider: 'google',
     model: 'gemini-4-carbon',
@@ -240,12 +219,6 @@ export const PRICING_RATES = {
     batchStacksWithCache: true,
     source: GOOGLE_SOURCE,
   },
-
-  // ---------------------------------------------------------------------------
-  // xAI — Base rates apply below 200,000 prompt tokens; at or above 200,000
-  // tokens all rates double. Batch is 20% off all token types and stacks with
-  // cached input pricing.
-  // ---------------------------------------------------------------------------
   'xai:grok-4.7': {
     provider: 'xai',
     model: 'grok-4.7',
@@ -306,13 +279,6 @@ export const PRICING_RATES = {
     batchStacksWithCache: true,
     source: XAI_SOURCE,
   },
-
-  // ---------------------------------------------------------------------------
-  // Mistral — Batch is 50% off. Cached input prices apply to models that
-  // support caching; models marked "-" on the pricing page have no cached rate.
-  // Priority Tier (1.75x) and regional endpoints (+10%) are opt-in and not
-  // assumed.
-  // ---------------------------------------------------------------------------
   'mistral:mistral-large-4': {
     provider: 'mistral',
     model: 'mistral-large-4',
@@ -368,13 +334,6 @@ export const PRICING_RATES = {
     batchStacksWithCache: true,
     source: MISTRAL_SOURCE,
   },
-
-  // ---------------------------------------------------------------------------
-  // DeepSeek — Current first-party models are priced at peak list rates
-  // (off-peak is 50% lower but depends on UTC time of day and Chinese holidays,
-  // which the workload does not specify). Legacy open-weight models use their
-  // last published first-party list prices and are not recommended as targets.
-  // ---------------------------------------------------------------------------
   'deepseek:deepseek-v4-pro': {
     provider: 'deepseek',
     model: 'deepseek-v4-pro',
@@ -437,14 +396,6 @@ export const PRICING_RATES = {
     source: 'Last published DeepSeek API list price (legacy open-weight model, Dec 2026)',
     note: 'Retired from the DeepSeek API pricing page; shown at its last published first-party list price.',
   },
-
-  // ---------------------------------------------------------------------------
-  // Groq — Batch is 50% off but does NOT stack with prompt caching: batch
-  // tokens are billed at the batch rate regardless of cache status. Caching is
-  // available only on the GPT-OSS models (50% off cached input). Llama prices
-  // are the last publicly listed rates; Groq's current docs list those models
-  // as enterprise/contact-sales.
-  // ---------------------------------------------------------------------------
   'groq:openai/gpt-oss-120b': {
     provider: 'groq',
     model: 'openai/gpt-oss-120b',

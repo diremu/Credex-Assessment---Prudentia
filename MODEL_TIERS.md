@@ -1,7 +1,7 @@
 # Model tiers
 
 Prudentia's picker lists up to five useful current models per provider plus an
-**Other (not listed)** fallback in case the team's model is outdated. Tiers drive which models the optimizer considers
+**Other (not listed)** fallback in case the team's model is outdated or from another provider i'm unaware of. Tiers drive which models the optimizer considers
 when a line is marked *Good enough is fine* or *Cheapest that works*; a line marked
 *Must stay frontier* only compares against flagship models from competing providers.
 
@@ -21,7 +21,7 @@ Model list and pricing checked on **18 December 2026** (see [PRICING_SOURCES.md]
 
 1. **Never downgrade past the line's quality floor.** A *Must stay frontier* line can
    only move between flagship models.
-2. **Tier before vendor.** Prefer a strictly cheaper same-provider model within
+2. **Tier before provider.** Prefer a strictly cheaper same-provider model within
    the quality floor so the recommendation avoids migration and prompt re-tuning.
    If no same-provider option is cheaper, consider any cheaper model within the
    floor across providers; if nothing is cheaper, keep the current model.
