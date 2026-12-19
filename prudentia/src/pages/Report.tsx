@@ -260,6 +260,18 @@ export function Report() {
   const report = current?.report ?? null
   const error = current?.error ?? null
 
+  useEffect(() => {
+    if (!report) return
+    const previousTitle = document.title
+    document.title =
+      report.totals.monthlySavings >= 0.005
+        ? `Save ${formatUSD(report.totals.monthlySavings)}/mo on LLM costs · Prudentia`
+        : 'LLM cost report · Prudentia'
+    return () => {
+      document.title = previousTitle
+    }
+  }, [report])
+
   const handleShare = useCallback(async () => {
     if (activeLines.length === 0) return
     const url = buildShareUrl(activeLines)

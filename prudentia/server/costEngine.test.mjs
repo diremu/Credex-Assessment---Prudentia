@@ -81,7 +81,6 @@ describe('buildReport', () => {
       pricedLines: 1,
       unpricedLines: 0,
     })
-    // Mistral 5 Flash beats OpenAI's cheaper same-provider mid-tier option.
     expect(report.lines[0].recommendedModel).toMatchObject({
       provider: 'mistral',
       model: 'mistral-5-flash',

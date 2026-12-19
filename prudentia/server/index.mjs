@@ -2,10 +2,19 @@ import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { decodeShareLines } from '../shared/share.mjs'
+import { buildReport } from './costEngine.mjs'
 import { createExtractHandler } from './extractHandler.mjs'
+import {
+  applyMeta,
+  buildDefaultMeta,
+  buildInvalidShareMeta,
+  buildReportMeta,
+} from './reportMeta.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const distDir = join(root, 'dist')
+const indexHtmlPath = join(distDir, 'index.html')
 const port = Number(process.env.PORT ?? 6767) // pls dont disqualify me for this 🫠
 const handleExtract = createExtractHandler()
 
@@ -24,6 +33,18 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
 }
 
+let indexHtmlPromise = null
+
+function loadIndexHtml() {
+  if (!indexHtmlPromise) {
+    indexHtmlPromise = readFile(indexHtmlPath, 'utf8').catch((error) => {
+      indexHtmlPromise = null
+      throw error
+    })
+  }
+  return indexHtmlPromise
+}
+
 async function serveFile(res, filePath, method) {
   const fileStat = await stat(filePath)
   if (!fileStat.isFile()) throw new Error('Not a file')
@@ -31,6 +52,60 @@ async function serveFile(res, filePath, method) {
   const body = await readFile(filePath)
   res.statusCode = 200
   res.setHeader('Content-Type', MIME_TYPES[extname(filePath).toLowerCase()] ?? 'application/octet-stream')
+  res.setHeader('Content-Length', body.length)
+  res.end(method === 'HEAD' ? undefined : body)
+}
+
+function firstHeaderValue(value) {
+  if (Array.isArray(value)) return firstHeaderValue(value[0])
+  return typeof value === 'string' ? value.split(',')[0].trim() : ''
+}
+
+function getRequestOrigin(req) {
+  const host =
+    firstHeaderValue(req.headers['x-forwarded-host']) || firstHeaderValue(req.headers.host)
+  if (!/^[a-z0-9.\-:[\]]+$/i.test(host)) return null
+  const forwardedProto = firstHeaderValue(req.headers['x-forwarded-proto']).toLowerCase()
+  const protocol = forwardedProto === 'https' ? 'https' : 'http'
+  return `${protocol}://${host}`
+}
+
+function buildReportFromToken(token) {
+  const lines = decodeShareLines(token)
+  if (!lines) return null
+  try {
+    return buildReport(lines)
+  } catch {
+    return null
+  }
+}
+
+function buildMetaForRequest(req, url) {
+  const origin = getRequestOrigin(req)
+  if (!origin) return null
+
+  const pageUrl = `${origin}${req.url ?? url.pathname}`
+  const imageUrl = `${origin}/og-image.png`
+
+  if (url.pathname === '/report' || url.pathname === '/report/') {
+    const token = url.searchParams.get('w')
+    if (token === null) return buildDefaultMeta({ pageUrl, imageUrl })
+    const report = buildReportFromToken(token)
+    return report
+      ? buildReportMeta({ report, pageUrl, imageUrl })
+      : buildInvalidShareMeta({ pageUrl, imageUrl })
+  }
+
+  return buildDefaultMeta({ pageUrl, imageUrl })
+}
+
+async function serveIndexHtml(req, res, url, method) {
+  const html = await loadIndexHtml()
+  const tags = buildMetaForRequest(req, url)
+  const body = Buffer.from(tags ? applyMeta(html, tags) : html, 'utf8')
+
+  res.statusCode = 200
+  res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Content-Length', body.length)
   res.end(method === 'HEAD' ? undefined : body)
 }
@@ -65,10 +140,15 @@ const server = createServer(async (req, res) => {
       return
     }
 
+    if (requestedPath === indexHtmlPath) {
+      await serveIndexHtml(req, res, url, req.method)
+      return
+    }
+
     try {
       await serveFile(res, requestedPath, req.method)
     } catch {
-      await serveFile(res, join(distDir, 'index.html'), req.method)
+      await serveIndexHtml(req, res, url, req.method)
     }
   } catch (error) {
     console.error(error)
