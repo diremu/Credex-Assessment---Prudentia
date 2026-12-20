@@ -8,6 +8,18 @@ const MAX_REPORT_BODY_BYTES = 128 * 1024
 const MAX_TEXT_LENGTH = 1500
 const DEFAULT_TIMEOUT_MS = 20_000
 
+function readEnvValue(name) {
+  const value = process.env[name]
+  return value !== undefined && value.trim() !== '' ? value.trim() : undefined
+}
+
+function readEnvNumber(name, fallback) {
+  const raw = readEnvValue(name)
+  if (raw === undefined) return fallback
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
 function buildPrompt(intakeText) {
   const catalog = CATALOG.providers
     .map((provider) => {
@@ -152,15 +164,17 @@ function createSlidingWindow() {
 }
 
 export function createExtractHandler(options = {}) {
-  const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY
-  const model = options.model ?? process.env.GEMINI_MODEL ?? DEFAULT_MODEL
-  const deviceLimit = Number(options.deviceLimit ?? process.env.EXTRACT_DEVICE_LIMIT ?? 10)
-  const ipLimit = Number(options.ipLimit ?? process.env.EXTRACT_IP_LIMIT ?? 30)
-  const windowMs = Number(options.windowMs ?? process.env.EXTRACT_WINDOW_MS ?? 60 * 60 * 1000)
-  const timeoutMs = Number(options.timeoutMs ?? process.env.EXTRACT_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS)
+  const apiKey = options.apiKey ?? readEnvValue('GEMINI_API_KEY')
+  const model = options.model ?? readEnvValue('GEMINI_MODEL') ?? DEFAULT_MODEL
+  const deviceLimit = Number(options.deviceLimit ?? readEnvNumber('EXTRACT_DEVICE_LIMIT', 10))
+  const ipLimit = Number(options.ipLimit ?? readEnvNumber('EXTRACT_IP_LIMIT', 30))
+  const windowMs = Number(options.windowMs ?? readEnvNumber('EXTRACT_WINDOW_MS', 60 * 60 * 1000))
+  const timeoutMs = Number(
+    options.timeoutMs ?? readEnvNumber('EXTRACT_TIMEOUT_MS', DEFAULT_TIMEOUT_MS),
+  )
   const fetchImpl = options.fetchImpl ?? fetch
   const now = options.now ?? (() => Date.now())
-  const corsOrigin = options.corsOrigin ?? process.env.CORS_ORIGIN
+  const corsOrigin = options.corsOrigin ?? readEnvValue('CORS_ORIGIN')
   const limiter = createSlidingWindow()
 
   return async function handleExtract(req, res) {

@@ -15,7 +15,7 @@ import {
 const root = fileURLToPath(new URL('..', import.meta.url))
 const distDir = join(root, 'dist')
 const indexHtmlPath = join(distDir, 'index.html')
-const port = Number(process.env.PORT ?? 6767) // pls dont disqualify me for this 🫠
+const port = Number(process.env.PORT?.trim() || 6767) // pls dont disqualify me for this 🫠
 const handleExtract = createExtractHandler()
 
 const MIME_TYPES = {

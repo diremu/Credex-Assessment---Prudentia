@@ -56,13 +56,67 @@ jobs:
       name: production
       url: ${{ vars.PRODUCTION_URL || 'https://prudentia-delta.vercel.app' }}
 
+    env:
+      # Optional path A: Vercel CLI deploy with backend env injection from GitHub secrets/vars.
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Non-secret project IDs for diremus-projects/prudentia; override with repository variables if relinked.
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || 'team_hioYFIBRi5lDcbKxA5j6BeuZ' }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_fDEbLN4ZJRVbiW8MaphC7MslxnU2' }}
+      # Backend .env values. Secrets for credentials; repository variables for optional tuning.
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      CORS_ORIGIN: ${{ vars.CORS_ORIGIN }}
+      EXTRACT_DEVICE_LIMIT: ${{ vars.EXTRACT_DEVICE_LIMIT }}
+      EXTRACT_IP_LIMIT: ${{ vars.EXTRACT_IP_LIMIT }}
+      EXTRACT_WINDOW_MS: ${{ vars.EXTRACT_WINDOW_MS }}
+      EXTRACT_TIMEOUT_MS: ${{ vars.EXTRACT_TIMEOUT_MS }}
+      # Optional path B: generic deploy hook used when VERCEL_TOKEN is not set.
+      DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+
     steps:
-      - name: Trigger deployment
-        env:
-          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        if: env.VERCEL_TOKEN != ''
+        with:
+          node-version: 24
+
+      - name: Install Vercel CLI
+        if: env.VERCEL_TOKEN != ''
+        run: npm install --global vercel@54.17.0
+
+      - name: Deploy with Vercel CLI and inject backend env
+        if: env.VERCEL_TOKEN != ''
+        working-directory: prudentia
+        run: |
+          set -euo pipefail
+
+          inject_env() {
+            local name="$1"
+            local value="${!name:-}"
+            if [ -z "$value" ]; then
+              echo "Skipping $name (not set in GitHub secrets/vars)."
+              return
+            fi
+            printf '%s' "$value" | vercel env add "$name" production --force --yes --token "$VERCEL_TOKEN" >/dev/null
+            echo "Injected $name into Vercel production."
+          }
+
+          inject_env GEMINI_API_KEY
+          inject_env GEMINI_MODEL
+          inject_env CORS_ORIGIN
+          inject_env EXTRACT_DEVICE_LIMIT
+          inject_env EXTRACT_IP_LIMIT
+          inject_env EXTRACT_WINDOW_MS
+          inject_env EXTRACT_TIMEOUT_MS
+
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+
+      - name: Trigger deploy hook
+        if: env.VERCEL_TOKEN == ''
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "::warning::DEPLOY_HOOK_URL is not configured; skipping deployment."
+            echo "::warning::Neither VERCEL_TOKEN nor DEPLOY_HOOK_URL is configured; skipping deployment."
             exit 0
           fi
           status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" --request POST "$DEPLOY_HOOK_URL" || echo "000")

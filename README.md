@@ -68,15 +68,32 @@ npm ci && npm run build && GEMINI_API_KEY=... npm start
 
 A static-only host is not sufficient because `/api/*` and per-report preview metadata need a runtime.
 
-#### CI and deploy hook
+#### CI and deployment env injection
 
-`.github/workflows/ci.yml` runs `npm ci`, `lint`, `typecheck`, `test`, `build`, and uploads `prudentia/dist` on every push and pull request to `main` (Node 24). On pushes to `main`, the `deploy` job POSTs to the Deploy Hook URL in the `DEPLOY_HOOK_URL` repository or production-environment secret (falling back to GET if a hook returns 405 for POST); set `PRODUCTION_URL` as a repository variable to override the production environment link (defaults to `https://prudentia-delta.vercel.app`). If `DEPLOY_HOOK_URL` is unset or the hook returns a non-2xx status, the deploy job logs a warning and CI still passes; the deploy job is auxiliary to lint/typecheck/test/build.
+`.github/workflows/ci.yml` runs `npm ci`, `lint`, `typecheck`, `test`, `build`, and uploads `prudentia/dist` on every push and pull request to `main` (Node 24).
+
+On pushes to `main`, the `deploy` job has two paths:
+
+1. **Vercel CLI deploy (preferred).** If the `VERCEL_TOKEN` secret is set, CI checks out the repo, injects any configured backend env values into Vercel's Production environment with `vercel env add`, and runs `vercel deploy --prod`. Only non-empty values are injected, so unset optional variables keep the app defaults. Set these in **Settings → Secrets and variables → Actions** (or the `production` environment):
+
+   | Name | Kind | Required | Purpose |
+   | --- | --- | --- | --- |
+   | `VERCEL_TOKEN` | Secret | For CI deploy | Vercel access token with access to the `diremus-projects` team. |
+   | `GEMINI_API_KEY` | Secret | For extraction | Synced to Vercel Production as the backend Gemini key. |
+   | `GEMINI_MODEL` | Variable | No | Synced to Production; defaults to `gemini-3.5-flash-lite` when unset. |
+   | `CORS_ORIGIN` | Variable | No | Optional `Access-Control-Allow-Origin` value. |
+   | `EXTRACT_DEVICE_LIMIT`, `EXTRACT_IP_LIMIT`, `EXTRACT_WINDOW_MS`, `EXTRACT_TIMEOUT_MS` | Variables | No | Extraction rate limits and timeout; app defaults apply when unset. |
+   | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Variables | No | Override the checked-in IDs for `diremus-projects/prudentia` if you relink the project. |
+
+   Empty env values are treated as unset by the server, so setting a GitHub variable only when you want to override a default is safe.
+
+2. **Deploy hook fallback.** If `VERCEL_TOKEN` is unset, CI POSTs to `DEPLOY_HOOK_URL` (secret), retrying with GET on a 405; set `PRODUCTION_URL` as a repository variable to override the production environment link (defaults to `https://prudentia-delta.vercel.app`). If the hook is unset or returns a non-2xx status, the job logs a warning and CI still passes. Note that a generic deploy hook does not carry environment variables from GitHub — configure them on that host or use the Vercel CLI path above.
 
 #### Environment variables
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | For extraction | — | Server-side Gemini key used only by `/api/extract`; never sent to the browser. |
+| `GEMINI_API_KEY` | For extraction | — | Server-side Gemini key used only by `/api/extract`; never sent to the browser. CI syncs the `GEMINI_API_KEY` GitHub secret to Vercel Production when `VERCEL_TOKEN` is set. |
 | `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini model used to structure workload descriptions. |
 | `PORT` | No | `6767` | Port for the local Node server (`npm start`). |
 | `CORS_ORIGIN` | No | — | Optional explicit origin for API CORS when the frontend is hosted elsewhere. |
