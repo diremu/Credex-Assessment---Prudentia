@@ -24,7 +24,7 @@ Live page: <https://prudentia-delta.vercel.app/>
 - **"I forwarded the report to our CFO instead of rebuilding a spreadsheet."** — Mock quote, VP Engineering at a mock 40-person dev-tools company (illustrative)
 - **"The quality floor is what made us trust it. It didn't recommend a race-to-the-bottom model."** — Mock quote, Staff ML Engineer at a mock fintech (illustrative)
 
-Supporting mock stat bar (illustrative): 7 providers · 35 models · 4 savings levers · list prices checked 18 Dec 2026.
+Supporting stat strip (illustrative): 7 providers · 35 models · 3 savings levers · list prices checked 18 Dec 2026.
 
 ## FAQ
 

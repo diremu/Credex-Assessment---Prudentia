@@ -4,7 +4,6 @@ import {
   ArrowRightIcon,
   ClockIcon,
   LayersIcon,
-  RouteIcon,
   TrendingDownIcon,
 } from '../components/icons'
 import { Badge } from '../components/ui/Badge'
@@ -12,8 +11,8 @@ import { ButtonLink } from '../components/ui/ButtonLink'
 import { LeverChart } from '../components/results/LeverChart'
 import { formatUSD } from '../lib/format'
 
-// Illustrative example until the cost engine is wired in. Lever savings sum to
-// the $2,340/mo difference between $4,280 and $1,940.
+// Illustrative example of the three levers the cost engine models. Lever
+// savings sum to the $2,340/mo difference between $4,280 and $1,940.
 const SAMPLE_REPORT = {
   baselineMonthlyCost: 4280,
   optimizedMonthlyCost: 1940,
@@ -22,10 +21,9 @@ const SAMPLE_REPORT = {
     { name: 'Nightly tagging', volume: '200k tickets/mo', before: 1340, after: 840 },
   ],
   levers: [
-    { label: 'Model downgrade', saving: 1240 },
+    { label: 'Model downgrade', saving: 1460 },
     { label: 'Prompt caching', saving: 520 },
     { label: 'Batch pricing', saving: 360 },
-    { label: 'Routing', saving: 220 },
   ],
 }
 
@@ -47,12 +45,6 @@ const savingsLevers = [
     title: 'Batch pricing',
     description:
       'Nightly tagging and backfills can wait 24 hours. Batch APIs often cut eligible work in half.',
-  },
-  {
-    icon: RouteIcon,
-    title: 'Smart routing',
-    description:
-      'Send easy requests to a small model and keep the hard ones on your current one. Only a slice of traffic needs the big model.',
   },
 ]
 
@@ -202,14 +194,14 @@ const Landing = () => {
               id="savings-levers-heading"
               className="font-display text-display-lg-mobile text-light-on-surface md:text-display-lg"
             >
-              Four  ways teams fail to be prudent with their LLM bill
+              Three ways teams fail to be prudent with their LLM bill
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
               Find out just how prudent you are right now, and how prudent you could still be.
             </p>
           </div>
 
-          <div className="mt-gutter-xl grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-gutter-xl grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-3">
             {savingsLevers.map((lever) => (
               <FeatureCard key={lever.title} {...lever} />
             ))}
@@ -226,7 +218,7 @@ const Landing = () => {
               id="how-it-works-heading"
               className="font-display text-display-lg-mobile text-light-on-surface md:text-display-lg"
             >
-              CHATGBT, how do i reduce my LLM bill?
+              ChatGPT, how do I reduce my LLM bill?
             </h2>
             <ol className="mt-gutter-xl grid grid-cols-1 gap-gutter-lg md:grid-cols-3">
               {steps.map((step, index) => (

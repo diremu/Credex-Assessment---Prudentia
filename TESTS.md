@@ -47,8 +47,8 @@ and pull request to `main` (`.github/workflows/ci.yml`).
 
 ### `server/costEngine.test.mjs` — 17 tests
 
-The five required cost-engine tests are marked **cost engine**; the fourth one
-also proves levers are not double-counted.
+The five required cost-engine tests are marked **cost engine**; test #4 also
+proves levers are not double-counted.
 
 | # | Test | What it verifies |
 | ---: | --- | --- |

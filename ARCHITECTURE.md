@@ -110,7 +110,7 @@ quality floor + current model's tier
 
 - **React + Vite + TypeScript + Tailwind** — fast SPA development, strict typing at API boundaries, and no SSR framework needed because only social metadata has to be server-rendered.
 - **Zustand + Zod** — tiny persisted workload state plus runtime validation for every external response (catalog, Gemini, report).
-- **Plain Node HTTP server + shared ESM modules** — the same handler runs inside Vite dev middleware and as a production Node process; no framework or database to deploy. This keeps the pricing math, share codec, and preview injection in one runtime.
+- **Plain Node HTTP server + thin Vercel functions + shared ESM modules** — the same handler runs inside Vite dev middleware, as a production Node process, or as serverless functions; no framework or database. This keeps the pricing math, share codec, and preview injection in one runtime.
 - **Deterministic pricing in code** — rates and tiers are versioned files, so reports are reproducible, auditable, and testable without an LLM or database.
 - **Trade-off:** a static-only host is not enough; production needs a Node process.
 

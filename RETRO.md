@@ -51,7 +51,7 @@ It was wrong once in a way that mattered. The assistant implemented `chooseRecom
 ## 5. Self-rating
 
 - **Discipline: 8/10** — I shipped a working increment on each of the six days and kept the build log honest, though I left documentation and deployment work late in the week and did not track hours precisely every day.
-- **Code quality: 7/10** — the deterministic engine, shared codec, and validation are clean and covered by 40 tests, but there are still rough edges such as no explicit Gemini timeout, no component tests, and only in-memory rate limiting.
+- **Code quality: 7/10** — the deterministic engine, shared codec, and validation are clean and covered by 40 tests, but there are still rough edges such as no component/browser tests and only in-memory rate limiting.
 - **Design sense: 8/10** — the landing page, intake flow, and report have a coherent visual system, clear hierarchy, and responsive layouts, though some dense report and form areas could be simplified.
 - **Problem-solving: 8/10** — I traced the model-selection bug to its policy root cause and fixed it with regression tests, but it took a real-user test to surface it and I should have tested the tier matrix earlier.
 - **Product thinking: 7/10** — the quality floor, privacy model, and shareable report are strong, but GTM, metrics, and private sharing/export were late or still incomplete.
