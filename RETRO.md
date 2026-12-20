@@ -2,56 +2,40 @@
 
 ## 1. The hardest bug: model switching
 
-The hardest bug was in `chooseRecommendedRate()`: a workload could get “current model kept” even when a cheaper model on the same quality floor existed. The user-visible symptom was that no alternatives appeared until the quality requirement was changed to **“Cheapest that works.”**
+The hardest bug was in `chooseRecommendedRate()`: a workload could show “current model kept” even when a cheaper eligible model existed. It only appeared after switching the quality requirement to “Cheapest that works.”
 
-I first suspected the pricing data or the tier mapping, so I checked the rates and ran the same workload across quality requirements. The arithmetic was fine; changing the requirement changed whether a recommendation appeared. That pointed at the candidate filter rather than the cost formula. Reading the function exposed two problems.
+I checked the pricing table and ran the same workload across quality settings. The math was fine; the candidate filter was wrong. Candidates were `isCurrent(rate) || floorTiers.includes(rate.tier)`. For a small current model on a `good_enough` floor (flagship/mid), only the current small model was eligible, so every alternative looked more expensive. Relaxing the floor added the small tier and suddenly showed options. The function also tried a same-provider downgrade first: on `gpt-6.3-astra` with `good_enough`, it picked GPT-6.1 Terra at $15/month instead of Mistral 5 Flash at $2.70.
 
-First, candidates were selected with `isCurrent(rate) || floorTiers.includes(rate.tier)`. For a line already using a small model with a `good_enough` floor (flagship/mid), only the current small model was eligible at its tier. Every alternative was a more expensive flagship or mid model, so the engine correctly kept the current model—but it never compared other small models. Relaxing the floor to `cheapest_that_works` added the small tier, which is why alternatives suddenly appeared.
-
-Second, the function tried a same-provider downgrade first and returned it before checking other providers. For `gpt-6.3-astra` marked `good_enough`, that recommended OpenAI GPT-6.1 Terra at about $15/month instead of Mistral 5 Flash at $2.70/month.
-
-I replaced the two-phase search with one rule: eligible tiers are the quality floor plus the current model’s tier, and the cheapest eligible model wins across all providers. Provider identity only breaks cost ties. I added regression tests for below-floor same-tier comparison, cross-provider cheapest selection, and frontier-only selection. All 40 tests pass. The bug was hard because the math was right, the UI made the omission look intentional, and the original tests encoded the wrong preference.
+I replaced both with one rule: eligible tiers are the quality floor plus the current model's tier, and the cheapest eligible model wins across providers; provider only breaks ties. I added regression tests for same-tier, cross-provider, and frontier selection. All 40 tests pass. It was hard because the math was right and the original test encoded the wrong preference.
 
 ## 2. A decision I reversed
 
-I originally chose **same-provider-first** model selection. The reasoning was practical: keeping a team on the same vendor avoids migration work, prompt retuning, and procurement friction. The engine would try a cheaper model from the current provider first and only look at other providers if no same-provider option was cheaper.
+I first chose same-provider-first model selection: keep teams on their current vendor to avoid migration, prompt retuning, and procurement friction, and only look at other providers if no same-provider model was cheaper.
 
-I reversed that decision after testing a real prompt with `gpt-6.3-astra` and `good_enough`. The same-provider route recommended GPT-6.1 Terra at $15/month, while Mistral 5 Flash cleared the same mid-tier floor at $2.70/month. The tool was optimizing for vendor convenience, not savings. The product goal is to find savings without compromising quality, so migration friction should be a tie-breaker, never a reason to hide an 82% cheaper option on the same floor.
+I reversed it after testing `gpt-6.3-astra` with `good_enough`. The same-provider route recommended GPT-6.1 Terra at $15/month; Mistral 5 Flash cleared the same mid-tier floor at $2.70/month. The tool was optimizing for vendor convenience, not savings. Migration friction should be a tie-breaker, never a reason to hide an 82% cheaper option.
 
-I removed the same-provider first pass and made `pickBestRate()` compare every eligible model globally. Same-provider preference remains only when two eligible models cost the same, followed by higher tier and catalog order. This also simplified the function: one candidate set, one comparison, one explanation. The change required updating tests and docs that had treated same-provider preference as a requirement. What convinced me was not a new feature request; it was seeing one concrete report leave most of the savings on the table.
+I removed the same-provider first pass and made `pickBestRate()` compare all eligible models globally. Same provider remains the first cost tie-breaker, then higher tier, then catalog order. One candidate set and one comparison also made the code simpler. I updated tests and docs that treated same-provider preference as a requirement; one concrete report showed how much savings we were leaving behind.
 
 ## 3. How the intake prompt evolved
 
-The input that broke an early prompt was the placeholder-style description:
+The input that broke an early prompt was: “We run a UI design bot using GPT-4o and maybe about 100k tokens in chat for a month. We also run a nightly bot that tags 200k tickets per month.”
 
-> “We run a UI design bot using GPT-4o and maybe about 100k tokens in chat for a month. We also run a nightly bot that tags 200k tickets per month.”
+The early prompt asked for JSON but did not list exact catalog IDs or define fields carefully. The model returned `gpt-4o`, which is not in the catalog; it treated “100k tokens in chat for a month” inconsistently, omitted request counts for the nightly bot, missed batch eligibility, and sometimes wrapped replies in Markdown fences.
 
-The early prompt asked for JSON and listed some general instructions, but it did not give the model the exact catalog IDs or define the workload fields carefully. The model returned `gpt-4o` as a model name, even though the catalog has no such entry. It also treated “100k tokens in chat for a month” inconsistently, omitted request counts for the nightly bot, and did not mark the nightly job as batch-eligible. Some replies arrived wrapped in Markdown fences.
-
-I tried making the prose instructions longer first. That helped slightly but still produced unpredictable field names and invented model IDs. What worked was making the prompt more constrained and moving validation into code:
-
-- Inject the live provider/model list from `catalog.mjs` into every prompt.
-- Require exact IDs, with an explicit escape hatch: use `model: "other"` and put the real name in `customModel`.
-- Define `repeatedPrefixShare` and `batchEligibleShare` in plain terms, including the 24-hour batch window.
-- Map task types to default quality requirements instead of letting the model invent a policy.
-- Tell the model to estimate round request/token numbers when values are missing, then show every field as inferred for review.
-- Use `temperature: 0` and JSON response mode, with a code-fence stripper as fallback.
-- Re-validate with Zod and normalize counts and percentages in the client.
-
-Now the GPT-4o input becomes `openai` + `other` + `customModel: "GPT-4o"`, and the user can correct the estimated numbers before calculating a report.
+Making the prose longer barely helped. What worked was constraining the prompt and moving checks into code: inject live provider/model IDs from `catalog.mjs`, require exact IDs with an `other` + `customModel` escape hatch, define repeated-prefix and batch shares in plain terms, map task types to default quality requirements, ask for round estimates, use `temperature: 0` with JSON mode, and re-validate with Zod. GPT-4o now becomes `openai` + `other` + `customModel: "GPT-4o"`, with every field flagged for review.
 
 ## 4. How I used AI coding tools
 
-I used an AI coding agent (OpenCode) for implementation passes, refactors, test scaffolding, and first drafts of documentation. I used chat-style AI assistance to think through the pricing rules, the share-link design, and landing-page copy. It was most useful for boilerplate: React form components, Zod schemas, repetitive test fixtures, and turning rough notes into structured Markdown.
+I used an AI coding agent (OpenCode) for implementation passes, refactors, test scaffolding, and first drafts of docs, and chat-style AI for pricing-rule thinking, share-link design, and landing copy. It was most useful for boilerplate: React forms, Zod schemas, test fixtures, and turning rough notes into Markdown.
 
-I did not trust it with the things that needed a source of truth or a security boundary. I manually checked provider pricing pages and model tiers before accepting rates, kept the Gemini key server-side, and reviewed the share-token schema and preview escaping. I also treated the model-selection policy as a product decision, not something to let a coding assistant invent.
+I did not trust it with sources of truth or security boundaries. I checked provider pricing pages and model tiers myself, kept the Gemini key server-side, and reviewed share-token validation and preview escaping. Model-selection policy was a product decision, not something to delegate.
 
-It was wrong once in a way that mattered. The assistant implemented `chooseRecommendedRate()` with a same-provider-first pass and a test asserting that behavior. It looked reasonable and the suite passed, but it encoded the wrong product rule: it hid cheaper cross-provider options and failed to compare below-floor models with same-tier rivals. I caught it by testing a real prompt and noticing that no alternatives appeared until I changed the quality requirement. We fixed the selector and replaced the test with regression tests for cross-provider and same-tier selection. That experience is why I kept AI on scaffolding and required exact-number tests plus my own review for pricing logic.
+It was wrong in a way that mattered. The assistant wrote `chooseRecommendedRate()` with a same-provider-first pass and a test asserting that behavior. Tests passed, but the rule hid cheaper cross-provider options and skipped same-tier rivals for below-floor models. I caught it by testing a real prompt and wondering why no alternatives appeared until I changed the quality setting. We replaced the selector and its test with regression tests. Since then I kept AI on scaffolding and required exact-number tests and my own review for pricing logic.
 
 ## 5. Self-rating
 
-- **Discipline: 8/10** — I shipped a working increment on each of the six days and kept the build log honest, though I left documentation and deployment work late in the week and did not track hours precisely every day.
-- **Code quality: 7/10** — the deterministic engine, shared codec, and validation are clean and covered by 40 tests, but there are still rough edges such as no component/browser tests and only in-memory rate limiting.
-- **Design sense: 8/10** — the landing page, intake flow, and report have a coherent visual system, clear hierarchy, and responsive layouts, though some dense report and form areas could be simplified.
-- **Problem-solving: 8/10** — I traced the model-selection bug to its policy root cause and fixed it with regression tests, but it took a real-user test to surface it and I should have tested the tier matrix earlier.
-- **Product thinking: 7/10** — the quality floor, privacy model, and shareable report are strong, but GTM, metrics, and private sharing/export were late or still incomplete.
+- **Discipline: 8/10** — I shipped an increment each of the six days and kept the build log honest, though docs and deployment slipped to the final day.
+- **Code quality: 7/10** — the deterministic engine, shared codec, and validation are clean and covered by 40 tests, but component tests, browser tests, and shared rate limiting are still missing.
+- **Design sense: 8/10** — the landing, intake, and report share a coherent visual system and responsive layout, though dense form and report areas could be simpler.
+- **Problem-solving: 8/10** — I traced the selection bug to its policy root cause and fixed it with regression tests, but it took a real prompt to surface and I should have tested the full tier matrix earlier.
+- **Product thinking: 7/10** — per-line quality floors, the privacy model, and shareable reports are strong, while private links and export remain unfinished and would need validation before launch.
