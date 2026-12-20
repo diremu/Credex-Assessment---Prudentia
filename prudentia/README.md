@@ -37,8 +37,23 @@ built `dist` folder, SPA routes such as `/report`, and the same `/api/catalog`,
 `/api/extract`, and `/api/report` endpoints. Set `PORT` to change the port
 (default `6767`). Use a process manager or your host's Node runtime.
 Environment variables are read from the process environment at startup (for
-example `GEMINI_API_KEY`, `GEMINI_MODEL`, `PORT`, `EXTRACT_DEVICE_LIMIT`,
-`EXTRACT_IP_LIMIT`, `EXTRACT_WINDOW_MS`, and optional `CORS_ORIGIN`).
+example `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), `PORT`,
+`EXTRACT_DEVICE_LIMIT`, `EXTRACT_IP_LIMIT`, `EXTRACT_WINDOW_MS`,
+`EXTRACT_TIMEOUT_MS` (default `20000`), and optional `CORS_ORIGIN`).
+
+## Hosted deployment (Vercel)
+
+`vercel.json` configures Vite static output plus Node functions in `api/`:
+`api/catalog.mjs`, `api/extract.mjs`, `api/report.mjs`, and
+`api/report-page.mjs` (rewritten from `/report`, includes `dist/index.html`,
+and injects the same per-report OG/Twitter tags as the Node server). Deploy with
+`npx vercel --prod` or connect the repository in Vercel. Set `GEMINI_API_KEY`
+in the Vercel project's Production environment.
+
+Preview metadata comes from `server/reportMeta.mjs`; `index.html` contains the
+`prudentia:meta` marker block that the server/function replaces for `/report`.
+Invalid share tokens return `noindex`. See [`../ARCHITECTURE.md`](../ARCHITECTURE.md)
+for the deployment and scaling details.
 
 ## Frontend template notes
 

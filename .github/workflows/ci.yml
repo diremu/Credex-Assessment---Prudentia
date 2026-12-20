@@ -58,8 +58,8 @@ jobs:
 
     steps:
       # Set DEPLOY_HOOK_URL as a repository or production-environment secret.
-      # Render: use the service's Deploy Hook URL.
-      # Railway/Fly/other hosts: use their deploy webhook or replace this step.
+      # Vercel: Project Settings -> Git -> Deploy Hooks (production branch main).
+      # Render: the service's Deploy Hook URL. Other hosts: deploy webhook or replace this step.
       - name: Trigger deployment
         env:
           DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}

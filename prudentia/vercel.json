@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "installCommand": "npm ci",
+  "functions": {
+    "api/report-page.mjs": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "rewrites": [
+    { "source": "/report", "destination": "/api/report-page" },
+    { "source": "/report/", "destination": "/api/report-page" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

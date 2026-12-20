@@ -2,10 +2,11 @@ import { Buffer } from 'node:buffer'
 import { CATALOG } from './catalog.mjs'
 import { buildReport, ReportValidationError, validateReportPayload } from './costEngine.mjs'
 
-const DEFAULT_MODEL = 'gemini-3.8-flash'
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 const MAX_BODY_BYTES = 16 * 1024
 const MAX_REPORT_BODY_BYTES = 128 * 1024
 const MAX_TEXT_LENGTH = 1500
+const DEFAULT_TIMEOUT_MS = 20_000
 
 function buildPrompt(intakeText) {
   const catalog = CATALOG.providers
@@ -38,7 +39,7 @@ Rules:
 - Estimate realistic monthly requests, average input tokens per request, and average output tokens per request when not stated. Prefer round numbers.
 - "repeatedPrefixShare" is 0-100: share of input tokens reused every request (system prompt, shared docs, fixed examples).
 - "batchEligibleShare" is 0-100: share of requests that can wait up to 24 hours (nightly, backfill, batch jobs).
-- Use "cheapest_that_works" for simple classification/extraction/tagging, "good_enough" for general chat/summarisation/RAG, and "must_stay_frontier" only when the user says quality or frontier capability is required.
+- Use "cheapest_that_works" for simple classification/extraction/tagging, "good_enough" for general chat, summarisation, RAG, and code generation, and "must_stay_frontier" for agentic multi-step workflows or when the user says quality or frontier capability is required.
 - Do not include pricing or savings estimates.
 - Reply with JSON only, exactly this shape:
 {"lines":[{"name":"string","provider":"${providerIds}","model":"string","customModel":"string","requestsPerMonth":0,"avgInputTokens":0,"avgOutputTokens":0,"taskType":"${taskTypeIds.join(
@@ -156,6 +157,7 @@ export function createExtractHandler(options = {}) {
   const deviceLimit = Number(options.deviceLimit ?? process.env.EXTRACT_DEVICE_LIMIT ?? 10)
   const ipLimit = Number(options.ipLimit ?? process.env.EXTRACT_IP_LIMIT ?? 30)
   const windowMs = Number(options.windowMs ?? process.env.EXTRACT_WINDOW_MS ?? 60 * 60 * 1000)
+  const timeoutMs = Number(options.timeoutMs ?? process.env.EXTRACT_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS)
   const fetchImpl = options.fetchImpl ?? fetch
   const now = options.now ?? (() => Date.now())
   const corsOrigin = options.corsOrigin ?? process.env.CORS_ORIGIN
@@ -296,9 +298,19 @@ export function createExtractHandler(options = {}) {
             responseMimeType: 'application/json',
           },
         }),
+        signal: AbortSignal.timeout(timeoutMs),
       })
-    } catch {
-      sendError(res, 504, 'network', 'Could not reach Gemini. Try again in a moment.')
+    } catch (error) {
+      const timedOut =
+        error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+      sendError(
+        res,
+        504,
+        'network',
+        timedOut
+          ? 'Gemini took too long to respond. Try again in a moment.'
+          : 'Could not reach Gemini. Try again in a moment.',
+      )
       return true
     }
 
