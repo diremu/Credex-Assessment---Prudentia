@@ -43,7 +43,7 @@ Tomorrow: Finish docs, tighten CI, add screenshots, and deploy.
 ## Day 6 — 2026-12-20
 
 Hours worked: 6
-Shipped today: Updated CI with lint, typecheck, test, build, and deploy-hook jobs; wrote/trimmed all assessment docs; added Vercel serverless endpoints and rewrites; switched extraction to gemini-3.5-flash-lite with a 20-second timeout; deployed to https://prudentia-delta.vercel.app; captured landing/optimize/report screenshots. Test (40/40), lint, typecheck, and build pass.
+Shipped today: Updated CI with lint, typecheck, test, build, and deploy-hook jobs; trimmed all assessment docs and dropped the demo video in favor of screenshots; added Vercel serverless endpoints and rewrites; switched extraction to gemini-3.5-flash-lite with a 20-second timeout; deployed to Vercel; added a Render blueprint and postinstall build after Render served 500s for a missing dist; captured landing/optimize/report screenshots. Test (40/40), lint, typecheck, and build pass.
 Learned: Only the HTML shell needs server rendering for report previews; sharing the codec and cost engine prevents preview drift. A fast extraction model with a hard timeout matters for user-visible latency.
 Stuck on: The deploy hook returns 405 for POST and 500 for GET, so CI warns instead of auto-deploying; production is deployed with the Vercel CLI.
 Tomorrow: Fix or replace the deploy hook, then share the tool with the first cohort of target users.

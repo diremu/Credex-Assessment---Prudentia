@@ -29,15 +29,16 @@ For **32 gross customers in 18 months** (28 active after 4 churned): `32 ÷ 0.25
 
 ## CAC per channel (18 months, loaded time + cash)
 
-| Channel | Cost | Reports | Customers | CAC |
+| Channel (matches `GTM.md`) | Cost | Reports | Customers | CAC |
 | --- | ---: | ---: | ---: | ---: |
-| Content/SEO and public teardowns | $54,000 | 760 | 15 | $3,600 |
-| Communities, X, Show HN | $18,000 | 400 | 8 | $2,250 |
-| Partner/VC/operator referrals | $27,000 | 240 | 5 | $5,400 |
 | Warm network + targeted outbound | $12,000 | 200 | 4 | $3,000 |
+| Build-in-public on X | $12,000 | 180 | 4 | $3,000 |
+| Communities (Show HN, Reddit, Slacks) | $18,000 | 260 | 5 | $3,600 |
+| Creator/newsletter pitches | $24,000 | 360 | 7 | $3,429 |
+| Public teardown artifacts | $45,000 | 600 | 12 | $3,750 |
 | **Blended** | **$111,000** | **1,600** | **32** | **$3,469** |
 
-Partner CAC includes a 10% first-year referral fee (~$4,600/customer). Check: `$111,000 ÷ 32 = $3,469`; `1,600 × 2% = 32`. Retainer gross profit is `$3,000 × 70% = $2,100/month`, so payback is `$3,469 ÷ $2,100 = 1.7 months`. Year-1 gross profit ÷ CAC = `9.3×`; over 24 months, `16.5×`.
+Costs are loaded founder/editorial time plus cash; the Meterline Bill Index sits inside the teardown/partner distribution line. Check: `$111,000 ÷ 32 = $3,469`; `1,600 × 2% = 32`. Retainer gross profit is `$3,000 × 70% = $2,100/month`, so payback is `$3,469 ÷ $2,100 = 1.7 months`. Year-1 gross profit ÷ CAC = `9.3×`; over 24 months, `16.5×`.
 
 ## What must be true for $1M ARR in 18 months
 

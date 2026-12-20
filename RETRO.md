@@ -34,8 +34,8 @@ It was wrong in a way that mattered. The assistant wrote `chooseRecommendedRate(
 
 ## 5. Self-rating
 
-- **Discipline: 8/10** — I shipped an increment each of the six days and kept the build log honest, though docs and deployment slipped to the final day.
-- **Code quality: 7/10** — the deterministic engine, shared codec, and validation are clean and covered by 40 tests, but component tests, browser tests, and shared rate limiting are still missing.
-- **Design sense: 8/10** — the landing, intake, and report share a coherent visual system and responsive layout, though dense form and report areas could be simpler.
-- **Problem-solving: 8/10** — I traced the selection bug to its policy root cause and fixed it with regression tests, but it took a real prompt to surface and I should have tested the full tier matrix earlier.
-- **Product thinking: 7/10** — per-line quality floors, the privacy model, and shareable reports are strong, while private links and export remain unfinished and would need validation before launch.
+- **Discipline: 8/10** — I shipped a working increment on each of the six days and kept the build log honest about what slipped, though docs, screenshots, and deployment all landed late on the final day.
+- **Code quality: 7/10** — the deterministic cost engine, shared share codec, and API validation are clean and covered by 40 tests, but component tests, browser end-to-end tests, and shared rate limiting across instances are still missing.
+- **Design sense: 8/10** — the landing, intake, and report pages share a coherent visual system and responsive layout, though the dense review form and long report tables could be simplified further for first-time users.
+- **Problem-solving: 8/10** — I traced the model-selection bug to its policy root cause and fixed it with cross-provider regression tests, but it took a real user prompt to surface and I should have tested the full tier matrix earlier.
+- **Product thinking: 7/10** — per-line quality floors, the stateless privacy model, and shareable reports are strong, while private links, PDF/CSV export, and saved history remain unfinished and would need validation before launch.
