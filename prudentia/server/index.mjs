@@ -35,6 +35,12 @@ const MIME_TYPES = {
 
 let indexHtmlPromise = null
 
+try {
+  await stat(indexHtmlPath)
+} catch {
+  console.warn(`Missing ${indexHtmlPath}. Run "npm run build" before "npm start".`)
+}
+
 function loadIndexHtml() {
   if (!indexHtmlPromise) {
     indexHtmlPromise = readFile(indexHtmlPath, 'utf8').catch((error) => {

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: prudentia
+    runtime: node
+    rootDir: prudentia
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EXTRACT_TIMEOUT_MS
+        value: "20000"

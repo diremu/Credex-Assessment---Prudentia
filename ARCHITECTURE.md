@@ -140,7 +140,7 @@ quality floor + current model's tier
 - Extraction is rate limited in memory per device/IP; limits reset on restart and are per process.
 - Share tokens are schema-limited and HTML output is escaped; static serving rejects path traversal.
 - Run `npm run build`, then `npm start` as a Node process. A static-only host breaks `/api/*` and previews.
-- Hosted deployment: Vercel project in `prudentia/` (`vercel.json`) serves `dist/` from the CDN and runs `api/catalog.mjs`, `api/extract.mjs`, `api/report.mjs`, and `api/report-page.mjs` as Node functions. `/report` rewrites to `report-page`, which includes `dist/index.html` and injects the same preview tags; the other paths fall back to `index.html`.
+- Hosted deployment: Vercel project in `prudentia/` (`vercel.json`) serves `dist/` from the CDN and runs `api/catalog.mjs`, `api/extract.mjs`, `api/report.mjs`, and `api/report-page.mjs` as Node functions. `/report` rewrites to `report-page`, which includes `dist/index.html` and injects the same preview tags; the other paths fall back to `index.html`. Render (or any Node host) can run the same `dist/` + `server/index.mjs` process: build with `npm ci --include=dev && npm run build`, start with `npm start` (`render.yaml` encodes this).
 - Env: `GEMINI_API_KEY`, optional `GEMINI_MODEL`, `PORT`, `CORS_ORIGIN`, and extraction limits.
 
 ## Where to hook in

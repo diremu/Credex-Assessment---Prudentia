@@ -41,7 +41,9 @@ npx vercel env add GEMINI_API_KEY production
 npx vercel --prod
 ```
 
-Any Node host works with `npm ci && npm run build && GEMINI_API_KEY=... npm start`. A static-only host breaks `/api/*` and previews.
+Any Node host works with `npm ci --include=dev && npm run build` then `GEMINI_API_KEY=... npm start`. A static-only host breaks `/api/*` and previews.
+
+**Render:** deploy the repo as a Node web service using the checked-in `render.yaml` (Blueprint), or set Root Directory `prudentia`, Build Command `npm ci --include=dev && npm run build`, Start Command `npm start`, and `GEMINI_API_KEY` in the environment. Without the build step `dist/index.html` is missing and every page returns 500.
 
 `.github/workflows/ci.yml` runs lint, typecheck, tests, and build on every push/PR to `main`. On `main`, the deploy job triggers `DEPLOY_HOOK_URL` if set; otherwise it warns and skips.
 
