@@ -70,7 +70,7 @@ A static-only host is not sufficient because `/api/*` and per-report preview met
 
 #### CI and deploy hook
 
-`.github/workflows/ci.yml` runs `npm ci`, `lint`, `typecheck`, `test`, `build`, and uploads `prudentia/dist` on every push and pull request to `main` (Node 24). On pushes to `main`, the `deploy` job POSTs to the production/Deploy Hook URL in the `DEPLOY_HOOK_URL` repository or production-environment secret; set `PRODUCTION_URL` as a repository variable for the environment link. If `DEPLOY_HOOK_URL` is unset, the deploy job skips with a warning and CI still passes.
+`.github/workflows/ci.yml` runs `npm ci`, `lint`, `typecheck`, `test`, `build`, and uploads `prudentia/dist` on every push and pull request to `main` (Node 24). On pushes to `main`, the `deploy` job POSTs to the Deploy Hook URL in the `DEPLOY_HOOK_URL` repository or production-environment secret (falling back to GET if a hook returns 405 for POST); set `PRODUCTION_URL` as a repository variable to override the production environment link (defaults to `https://prudentia-delta.vercel.app`). If `DEPLOY_HOOK_URL` is unset or the hook returns a non-2xx status, the deploy job logs a warning and CI still passes; the deploy job is auxiliary to lint/typecheck/test/build.
 
 #### Environment variables
 
