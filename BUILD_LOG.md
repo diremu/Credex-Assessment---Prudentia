@@ -1,5 +1,14 @@
 # Build Log
 
+## Assumptions
+
+During the construction of this project, I'm assuming a couple of things. My main assumption is that this would be enough to get me selected.
+My assumptions are as follows:
+
+- That the last published price for tokens of retired models still hold true till this day and are accessible via a plan.
+- The prices documented in Pricing sources are assumed to not have any price changes in the future.
+- The workload pipeline is steady, although in a lot of situations there may be fluctuations in any given month for any amount of reasons.
+
 ## Day 1 — 2026-12-15
 
 Hours worked: 5
